@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매일매일 천식 건강관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 병원 간호사가 건네는 따뜻하고 차분한 안내지. 크게, 또렷하게, 다정하게.
+   IDEA: 냉장고에 붙여 두는 병원 자가관리 수첩 한 장.
+   PICTURE: 체크리스트 카드 자체가 화면의 주인공. 큰 아이콘과 큰 버튼.
+   COLOUR/TYPE: 아이보리 바탕, 거의 검정 글씨, 병원 청록 한 가지, 상태는 초록·주황. Noto Sans KR 굵게.
+   LAYOUT: 한 줄 세로 흐름(최대 860px). 날짜·진행률 → 매일 할 일 → 이번 주 할 일 → 응급 안내. */
+:root{color-scheme:light;--bg:#fffcf3;--card:#ffffff;--ink:#141414;--sub:#3b3b3b;--line:#d8d2c2;
+--teal:#0b5d63;--teal-bg:#e3f1f1;--ok:#17703a;--ok-bg:#e6f4ea;--wait:#b45000;--wait-bg:#fff1e0;--sos:#b3121b;--sos-bg:#fdecec;
+--fs:26px;--ft:38px}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 var(--fs)/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:.01em;word-break:keep-all;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #1f4fd1;outline-offset:3px}
+h1,h2,h3{margin:0;line-height:1.3;font-weight:900}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--teal);color:#fff;padding:14px 0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top .lbl{font-size:calc(var(--fs)*.85);font-weight:700}
+.sizes{display:flex;gap:10px}
+.sizes button{min-height:64px;min-width:64px;padding:0 18px;border-radius:14px;border:3px solid #fff;background:#fff;color:var(--teal);font-weight:900;font-size:calc(var(--fs)*.9)}
+.sizes button[disabled]{opacity:.45;cursor:default}
+header.hero{padding:36px 0 18px}
+.hero h1{font-size:var(--ft);color:var(--ink)}
+.hero .subt{margin:10px 0 0;font-size:var(--fs);color:var(--sub);font-weight:700}
+.today{margin-top:22px;display:inline-flex;align-items:center;gap:12px;background:var(--teal-bg);color:var(--teal);border:2px solid #b9dcdc;border-radius:16px;padding:12px 20px;font-weight:900;font-size:calc(var(--fs)*1.05)}
+.today svg{width:1.3em;height:1.3em;flex:none}
+</style>
+<div class="top" role="region" aria-label="글자 크기 조절">
+  <div class="wrap">
+    <span class="lbl">글자 크기</span>
+    <div class="sizes">
+      <button type="button" id="smaller" aria-label="글자 작게">가 −</button>
+      <button type="button" id="bigger" aria-label="글자 크게">가 +</button>
+    </div>
+  </div>
+</div>
+<header class="hero">
+  <div class="wrap">
+    <h1>매일매일 천식 건강관리</h1>
+    <p class="subt">오늘도 건강한 하루를 위해 함께 확인해요!</p>
+    <div class="today" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      <span id="dateText">오늘 날짜</span>
+    </div>
+  </div>
+</header>
+
+<style>
+.status{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:26px 26px 24px;margin:8px 0 10px}
+.status h2{font-size:calc(var(--fs)*1.1)}
+.bar{margin:16px 0 10px;height:40px;background:#ece7da;border-radius:20px;border:2px solid #cfc8b6;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--ok);border-radius:18px 0 0 18px}
+.count{font-weight:900;font-size:calc(var(--fs)*1.05)}
+.weekline{margin-top:16px;padding-top:16px;border-top:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 16px;border-radius:999px;font-weight:900;border:2px solid}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.chip.wait{background:var(--wait-bg);color:var(--wait);border-color:var(--wait)}
+.chip.none{background:#f2efe6;color:var(--sub);border-color:#bdb6a4}
+.cheer{display:none;margin-top:18px;background:var(--ok-bg);border:3px solid var(--ok);border-radius:18px;padding:18px 20px;color:#0f4f28;font-weight:900;font-size:calc(var(--fs)*1.08)}
+.cheer.on{display:flex;gap:14px;align-items:center}
+.cheer svg{width:2em;height:2em;flex:none}
+.soft{margin:14px 0 0;color:var(--sub);font-size:calc(var(--fs)*.92)}
+</style>
+<section class="wrap mv" aria-label="오늘의 실천 현황">
+  <div class="status">
+    <h2>오늘의 건강관리 실천 현황</h2>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="bar"><span id="barFill"></span></div>
+    <div class="count" id="countText">4가지 중 0가지 했어요</div>
+    <p class="soft" id="softText">하나씩 천천히 확인해 보세요.</p>
+    <div class="cheer" id="cheer" role="status">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#17703a"/><path d="M13 25l7 7 15-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>참 잘하셨어요! 오늘도 건강을 지키셨네요.</span>
+    </div>
+    <div class="weekline"><span>이번 주 이불 빨래</span><span id="weekChip" class="chip none">아직 확인 전</span></div>
+  </div>
+</section>
+
+<style>
+.sec{padding:30px 0 6px}
+.sec h2{font-size:calc(var(--ft)*.85);display:flex;align-items:center;gap:12px}
+.sec h2 .tag{font-size:calc(var(--fs)*.8);font-weight:900;background:var(--teal);color:#fff;border-radius:10px;padding:2px 14px}
+.sec .hint{margin:8px 0 0;color:var(--sub)}
+.cards{display:grid;gap:26px;margin-top:22px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 2px 0 #e7e0cd}
+.card.done{border-color:var(--ok)}
+.card.notyet{border-color:var(--wait)}
+.qrow{display:flex;gap:20px;align-items:flex-start}
+.ico{flex:none;width:96px;height:96px;border-radius:20px;background:var(--teal-bg);display:grid;place-items:center}
+.ico svg{width:68px;height:68px}
+.q{font-size:calc(var(--fs)*1.05);font-weight:900;line-height:1.5}
+.q small{display:block;font-size:calc(var(--fs)*.85);font-weight:700;color:var(--sub);margin-top:6px}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:22px}
+.btn{min-height:72px;border-radius:18px;border:3px solid #8a8473;background:#fff;color:var(--ink);font-weight:900;font-size:var(--fs);padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:10px;line-height:1.3}
+.btn .mk{display:inline-grid;place-items:center;width:1.3em;height:1.3em;border-radius:50%;border:3px solid currentColor;font-size:.8em;flex:none}
+.btn.yes[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no[aria-pressed=true]{background:var(--wait);border-color:var(--wait);color:#fff}
+.msg{margin-top:18px;border-radius:16px;padding:16px 20px;font-weight:700;display:none;gap:12px;align-items:flex-start}
+.msg.on{display:flex}
+.msg b{flex:none;display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;color:#fff;font-weight:900}
+.msg.ok{background:var(--ok-bg);color:#0f4f28;border:2px solid var(--ok)}
+.msg.ok b{background:var(--ok)}
+.msg.wait{background:var(--wait-bg);color:#6b3000;border:2px solid var(--wait)}
+.msg.wait b{background:var(--wait)}
+@media(max-width:600px){
+  .qrow{flex-direction:column;gap:14px}
+  .ico{width:80px;height:80px}.ico svg{width:56px;height:56px}
+  .btns{grid-template-columns:minmax(0,1fr)}
+  .card{padding:20px}
+}
+</style>
+<section class="wrap sec mv" aria-labelledby="dailyH">
+  <h2 id="dailyH"><span class="tag">매일</span>오늘 확인할 일</h2>
+  <p class="hint">매일 밤 12시에 새로 시작돼요.</p>
+  <div class="cards" id="daily"></div>
+</section>
+
+<section class="wrap sec mv" aria-labelledby="weeklyH">
+  <h2 id="weeklyH"><span class="tag">매주</span>이번 주 확인할 일</h2>
+  <p class="hint" id="weekRange">일주일에 한 번만 하시면 돼요. 매주 월요일에 새로 시작돼요.</p>
+  <div class="cards" id="weekly"></div>
+</section>
+
+<style>
+.submit{padding:40px 0 4px}
+.submit .box{background:var(--card);border:3px solid var(--teal);border-radius:24px;padding:26px}
+.submit h2{font-size:calc(var(--fs)*1.1)}
+.submit p{margin:8px 0 0;color:var(--sub)}
+.sbtn{margin-top:20px;width:100%;min-height:80px;border-radius:20px;border:4px solid #073f43;background:var(--teal);color:#fff;font-weight:900;font-size:calc(var(--fs)*1.15);display:flex;align-items:center;justify-content:center;gap:12px}
+.sbtn svg{width:1.2em;height:1.2em;flex:none}
+#donePage{display:none;padding-top:10px}
+body.on-done .mv{display:none}
+body.on-done #donePage{display:block}
+.dbox{background:var(--card);border:4px solid var(--ok);border-radius:28px;padding:44px 26px 34px;text-align:center}
+.dbox>svg{width:140px;height:140px}
+.dbox h2{margin-top:20px;font-size:var(--ft);color:#0f4f28;line-height:1.4}
+.dbox .when{margin:14px 0 0;color:var(--sub);font-weight:700}
+.dsum{margin:26px auto 0;max-width:560px;display:grid;gap:12px;text-align:start}
+.dsum div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:14px 20px;font-weight:700}
+.dsum b{font-weight:900}
+.back{margin-top:30px;width:100%;min-height:80px;border-radius:20px;border:3px solid #8a8473;background:#fff;color:var(--ink);font-weight:900;font-size:calc(var(--fs)*1.05)}
+</style>
+<section class="wrap submit mv" aria-labelledby="subH">
+  <div class="box">
+    <h2 id="subH">오늘 확인을 마치셨나요?</h2>
+    <p>다 확인하셨으면 아래 버튼을 눌러 주세요.</p>
+    <button type="button" class="sbtn" id="submitBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>
+      제출하기
+    </button>
+  </div>
+</section>
+
+<section class="wrap" id="donePage" aria-labelledby="doneH">
+  <div class="dbox">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#17703a"/><path d="M13 25l7 7 15-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2 id="doneH" tabindex="-1">제출이 완료되었습니다.<br>감사합니다.</h2>
+    <p class="when" id="doneWhen"></p>
+    <div class="dsum">
+      <div><span>오늘 한 일</span><b id="sumDaily"></b></div>
+      <div><span>이번 주 이불 빨래</span><b id="sumWeek"></b></div>
+    </div>
+    <button type="button" class="back" id="backBtn">← 처음 화면으로 돌아가기</button>
+  </div>
+</section>
+
+<style>
+.sos{margin:44px 0 0;background:var(--sos-bg);border-top:6px solid var(--sos);padding:34px 0 40px}
+.sos h2{font-size:calc(var(--ft)*.85);color:var(--sos);display:flex;align-items:center;gap:12px}
+.sos h2 svg{width:1.2em;height:1.2em;flex:none}
+.sos p.big{font-size:calc(var(--fs)*1.12);font-weight:900;line-height:1.6;margin:16px 0 22px;color:#2a0a0c}
+.call{display:flex;align-items:center;justify-content:center;gap:16px;min-height:96px;border-radius:22px;background:var(--sos);color:#fff;text-decoration:none;font-weight:900;font-size:calc(var(--ft)*.95);padding:12px 20px;border:4px solid #7d0b11}
+.call svg{width:1.2em;height:1.2em;flex:none}
+.sos .note{margin:12px 0 0;color:#5a1a1e;font-size:calc(var(--fs)*.88)}
+footer{padding:28px 0 46px;color:var(--sub);font-size:calc(var(--fs)*.85)}
+footer p{margin:0 0 8px}
+</style>
+<section class="sos" aria-labelledby="sosH">
+  <div class="wrap">
+    <h2 id="sosH"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L1 21h22L12 2z" fill="#b3121b"/><path d="M12 9v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.4" fill="#fff"/></svg>응급상황 안내</h2>
+    <p class="big">숨쉬기가 매우 힘들거나 말하기 어렵고, 처방받은 응급 흡입기를 사용해도 증상이 나아지지 않는다면 즉시 119에 연락하세요.</p>
+    <a class="call" href="tel:119" aria-label="119에 전화하기">
+      <svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.6a1 1 0 01-.25 1z"/></svg>
+      119 전화 걸기
+    </a>
+    <p class="note">휴대전화에서 버튼을 누르면 119로 연결돼요. 연결되지 않으면 직접 <strong>1 1 9</strong>를 눌러 주세요.</p>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <p>체크한 기록은 이 기기에만 저장되며, 이름·전화번호 등 개인정보는 수집하지 않아요.</p>
+    <p>궁금한 점은 다니시는 병원의 의료진에게 편하게 여쭤보세요.</p>
+  </div>
+</footer>
+
+<script>
+{
+const ICONS={
+inhaler:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="6" width="18" height="30" rx="5" fill="#0b5d63"/><rect x="26" y="10" width="10" height="6" rx="2" fill="#bfe1e1"/><path d="M18 34h26a4 4 0 014 4v8H24a6 6 0 01-6-6v-6z" fill="#13858c"/><rect x="44" y="38" width="12" height="8" rx="2" fill="#0b5d63"/><path d="M58 36c2 2 2 10 0 12" stroke="#7cc3c6" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+bath:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 30V14a6 6 0 0112 0" stroke="#0b5d63" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="26" cy="16" r="5" fill="#13858c"/><path d="M6 32h52v6a14 14 0 01-14 14H20A14 14 0 016 38v-6z" fill="#0b5d63"/><path d="M16 52l-3 6M48 52l3 6" stroke="#0b5d63" stroke-width="4" stroke-linecap="round"/><path d="M38 14c0 4-4 6-4 9a4 4 0 008 0c0-3-4-5-4-9zM50 18c0 3-3 4-3 6a3 3 0 006 0c0-2-3-3-3-6z" fill="#7cc3c6"/></svg>',
+clean:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M44 4L30 34" stroke="#0b5d63" stroke-width="5" stroke-linecap="round"/><path d="M22 32l16 8-6 18c-10 0-18-4-22-10z" fill="#13858c"/><path d="M18 48l6-6M24 54l6-8" stroke="#bfe1e1" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="46" r="3" fill="#7cc3c6"/><circle cx="56" cy="38" r="2" fill="#7cc3c6"/><circle cx="48" cy="56" r="2" fill="#7cc3c6"/></svg>',
+smoke:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="30" width="36" height="8" rx="2" fill="#13858c"/><rect x="40" y="30" width="8" height="8" fill="#0b5d63"/><path d="M52 28c0-4 4-4 4-8s-4-4-4-8" stroke="#7cc3c6" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="34" r="27" fill="none" stroke="#b3121b" stroke-width="6"/><path d="M13 15l38 38" stroke="#b3121b" stroke-width="6" stroke-linecap="round"/></svg>',
+bed:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="48" height="54" rx="8" fill="#0b5d63"/><rect x="14" y="12" width="12" height="5" rx="2" fill="#bfe1e1"/><circle cx="46" cy="14.5" r="3" fill="#bfe1e1"/><circle cx="32" cy="38" r="16" fill="#e3f1f1"/><circle cx="32" cy="38" r="12" fill="#13858c"/><path d="M22 40c4-4 7 2 10-1s7-3 10 0" stroke="#e3f1f1" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+};
+const DAILY=[
+{id:'inhaler',icon:'inhaler',q:'흡입기를 올바른 사용 방법에 따라 사용하셨나요?',
+ ok:'잘하셨어요. 흡입 후에는 입을 물로 헹궈 주세요.',
+ wait:'괜찮아요. 처방받은 시간에 맞춰 지금 사용해 보세요. 사용 방법이 헷갈리시면 다음 진료 때 편하게 여쭤보세요.'},
+{id:'bath',icon:'bath',q:'곰팡이를 예방하기 위해 샤워 후 화장실의 물기를 제거하고 충분히 말리셨나요?',
+ ok:'좋아요. 보송한 화장실이 곰팡이를 막아 줘요.',
+ wait:'괜찮아요. 다음 샤워 후에 문을 열어 두거나 환풍기를 켜 두기만 해도 도움이 돼요.'},
+{id:'clean',icon:'clean',q:'먼지를 줄이기 위해 집안을 청소하셨나요?',
+ ok:'훌륭해요. 깨끗한 공기가 숨쉬기를 편하게 해 줘요.',
+ wait:'괜찮아요. 무리하지 마시고 젖은 걸레로 자주 앉는 곳만 가볍게 닦아도 충분해요.'},
+{id:'smoke',icon:'smoke',q:'집안에서 담배를 피우지 않으셨나요?',sub:'피우지 않으셨거나 원래 담배를 피우지 않으시면 \'했어요\'를 눌러 주세요.',
+ ok:'아주 잘하셨어요. 깨끗한 실내 공기가 폐를 지켜 줘요.',
+ wait:'괜찮아요. 오늘부터 집 밖에서 피우는 것부터 시작해 보세요. 금연상담전화(1544-9030)에서 무료로 도움을 받을 수 있어요.'}
+];
+const WEEKLY={id:'bed',icon:'bed',q:'진드기를 줄이기 위해 이불 빨래를 하셨나요?',sub:'일주일에 한 번이면 충분해요. 한 번 하시면 이번 주 내내 완료로 남아 있어요.',
+ ok:'잘하셨어요. 이번 주 이불 빨래는 다 하셨어요. 다음 주 월요일에 다시 확인해 주세요.',
+ wait:'괜찮아요. 이번 주 중 날씨 좋은 날에 해 보세요. 뜨거운 물(약 60도)로 빨면 진드기를 줄이는 데 좋아요.'};
+
+const DAYS=['일','월','화','수','목','금','토'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const monday=d=>{const m=new Date(d.getFullYear(),d.getMonth(),d.getDate());m.setDate(m.getDate()-((m.getDay()+6)%7));return m};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let day,week;
+function sync(){
+  const now=new Date(),today=ymd(now),wk=ymd(monday(now));
+  day=load('asthma.daily');
+  if(!day||day.date!==today)day={date:today,items:{}};
+  week=load('asthma.weekly');
+  if(!week||week.week!==wk)week={week:wk,status:null};
+  save('asthma.daily',day);save('asthma.weekly',week);
+}
+
+function cardHTML(it,state){
+  const yes=state==='done',no=state==='notyet';
+  return `<article class="card ${state||''}" data-id="${it.id}">
+    <div class="qrow"><div class="ico">${ICONS[it.icon]}</div>
+      <h3 class="q">${it.q}${it.sub?`<small>${it.sub}</small>`:''}</h3></div>
+    <div class="btns" role="group" aria-label="${it.q}">
+      <button type="button" class="btn yes" data-v="done" aria-pressed="${yes}"><span class="mk" aria-hidden="true">✓</span>했어요</button>
+      <button type="button" class="btn no" data-v="notyet" aria-pressed="${no}"><span class="mk" aria-hidden="true">!</span>아직 못 했어요</button>
+    </div>
+    <div class="msg ok ${yes?'on':''}" role="status"><b aria-hidden="true">✓</b><span>완료! ${it.ok}</span></div>
+    <div class="msg wait ${no?'on':''}" role="status"><b aria-hidden="true">!</b><span>${it.wait}</span></div>
+  </article>`;
+}
+
+const $=id=>document.getElementById(id);
+function render(){
+  const now=new Date();
+  $('dateText').textContent=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일`;
+  const m=monday(now),s=new Date(m);s.setDate(s.getDate()+6);
+  $('weekRange').textContent=`이번 주: ${m.getMonth()+1}월 ${m.getDate()}일(월) ~ ${s.getMonth()+1}월 ${s.getDate()}일(일). 일주일에 한 번만 하시면 돼요.`;
+  $('daily').innerHTML=DAILY.map(it=>cardHTML(it,day.items[it.id])).join('');
+  $('weekly').innerHTML=cardHTML(WEEKLY,week.status);
+  const n=DAILY.filter(it=>day.items[it.id]==='done').length;
+  $('barFill').style.width=(n/DAILY.length*100)+'%';
+  $('bar').setAttribute('aria-valuenow',n);
+  $('countText').textContent=`${DAILY.length}가지 중 ${n}가지 했어요`;
+  const all=n===DAILY.length;
+  $('cheer').classList.toggle('on',all);
+  $('softText').style.display=all?'none':'';
+  $('softText').textContent=n===0?'하나씩 천천히 확인해 보세요.':'잘하고 계세요. 남은 것도 천천히 해 보세요.';
+  const c=$('weekChip');
+  if(week.status==='done'){c.className='chip ok';c.textContent='✓ 이번 주 완료'}
+  else if(week.status==='notyet'){c.className='chip wait';c.textContent='! 이번 주 중에 해 보세요'}
+  else{c.className='chip none';c.textContent='○ 아직 확인 전'}
+}
+
+/* 제출하기 → 제출 완료 화면(#done)으로 이동 */
+$('submitBtn').addEventListener('click',()=>{
+  sync();save('asthma.submitted',{date:day.date,at:Date.now()});
+  location.hash='done';
+});
+$('backBtn').addEventListener('click',()=>{location.hash='check'});
+function route(){
+  const done=location.hash==='#done';
+  document.body.classList.toggle('on-done',done);
+  if(done){
+    sync();
+    const sub=load('asthma.submitted'),t=new Date(sub&&sub.at?sub.at:Date.now()),h=t.getHours();
+    $('doneWhen').textContent=`${t.getMonth()+1}월 ${t.getDate()}일 ${h<12?'오전':'오후'} ${h%12||12}시 ${t.getMinutes()}분에 제출했어요`;
+    const n=DAILY.filter(it=>day.items[it.id]==='done').length;
+    $('sumDaily').textContent=`${DAILY.length}가지 중 ${n}가지`;
+    $('sumWeek').textContent=week.status==='done'?'✓ 완료':'이번 주 중에 해 보세요';
+  }
+  window.scrollTo(0,0);
+  if(done)$('doneH').focus({preventScroll:true});
+}
+window.addEventListener('hashchange',route);
+
+function onClick(e){
+  const b=e.target.closest('.btn');if(!b)return;
+  const id=b.closest('.card').dataset.id,v=b.dataset.v;
+  sync();
+  if(id===WEEKLY.id){week.status=v;save('asthma.weekly',week)}
+  else{day.items[id]=v;save('asthma.daily',day)}
+  render();
+  const nb=document.querySelector(`.card[data-id="${id}"] .btn[data-v="${v}"]`);if(nb)nb.focus();
+}
+$('daily').addEventListener('click',onClick);
+$('weekly').addEventListener('click',onClick);
+
+/* 글자 크기: 본문 24~34px, 제목 36~48px */
+const SIZES=[[24,36],[26,38],[28,40],[31,44],[34,48]];
+let lv=load('asthma.font');if(typeof lv!=='number'||lv<0||lv>=SIZES.length)lv=1;
+function applySize(){
+  const r=document.documentElement.style;r.setProperty('--fs',SIZES[lv][0]+'px');r.setProperty('--ft',SIZES[lv][1]+'px');
+  $('smaller').disabled=lv===0;$('bigger').disabled=lv===SIZES.length-1;save('asthma.font',lv);
+}
+$('bigger').addEventListener('click',()=>{if(lv<SIZES.length-1){lv++;applySize()}});
+$('smaller').addEventListener('click',()=>{if(lv>0){lv--;applySize()}});
+
+/* 자정·월요일 초기화: 날짜가 바뀌었는지 주기적으로 확인 */
+let shown='';
+function tick(){const t=ymd(new Date());if(t!==shown){shown=t;sync();render()}}
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+window.addEventListener('focus',tick);
+
+applySize();tick();route();
+}
+</script>
+</body>
+</html>
